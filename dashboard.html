@@ -1,0 +1,1282 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>דשבורד הוצאות הבית</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Heebo:wght@300;400;500;600;700&display=swap');
+
+/* ── CSS Variables ── */
+:root {
+  --bg-body: #0b0b14;
+  --bg-card: #13132a;
+  --bg-card-hover: #191940;
+  --bg-nav: rgba(11,11,20,0.85);
+  --border: #1e1e3a;
+  --border-hover: #3a3a6a;
+  --text-primary: #eaeaef;
+  --text-secondary: #8888a0;
+  --text-muted: #55556a;
+  --accent: #7c3aed;
+  --accent-light: #a78bfa;
+  --accent-bg: rgba(124,58,237,0.12);
+  --accent-bg-hover: rgba(124,58,237,0.2);
+  --red: #f87171;
+  --green: #34d399;
+  --chart-grid: rgba(255,255,255,0.04);
+  --shadow: 0 4px 24px rgba(0,0,0,0.3);
+  --drop-bg: #0f0f22;
+  --drop-border: #2a2a50;
+  --drop-hover-border: #7c3aed;
+  --badge-bg: rgba(124,58,237,0.15);
+  --badge-text: #c4b5fd;
+  --table-header-bg: rgba(124,58,237,0.1);
+  --table-row-hover: rgba(124,58,237,0.04);
+  --input-bg: #1a1a35;
+  --scrollbar-thumb: #2a2a50;
+}
+
+[data-theme="light"] {
+  --bg-body: #f4f4f8;
+  --bg-card: #ffffff;
+  --bg-card-hover: #f9f9ff;
+  --bg-nav: rgba(244,244,248,0.9);
+  --border: #e2e2ea;
+  --border-hover: #c8c8d8;
+  --text-primary: #1a1a2e;
+  --text-secondary: #6b6b80;
+  --text-muted: #9999aa;
+  --accent: #7c3aed;
+  --accent-light: #8b5cf6;
+  --accent-bg: rgba(124,58,237,0.08);
+  --accent-bg-hover: rgba(124,58,237,0.14);
+  --red: #dc2626;
+  --green: #059669;
+  --chart-grid: rgba(0,0,0,0.06);
+  --shadow: 0 4px 24px rgba(0,0,0,0.08);
+  --drop-bg: #fafaff;
+  --drop-border: #d8d8e8;
+  --drop-hover-border: #7c3aed;
+  --badge-bg: rgba(124,58,237,0.1);
+  --badge-text: #6d28d9;
+  --table-header-bg: rgba(124,58,237,0.06);
+  --table-row-hover: rgba(124,58,237,0.03);
+  --input-bg: #f0f0f6;
+  --scrollbar-thumb: #d0d0dd;
+}
+
+/* ── Reset & Base ── */
+*, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+body {
+  font-family: 'Heebo', sans-serif;
+  background: var(--bg-body);
+  color: var(--text-primary);
+  min-height: 100vh;
+  transition: background 0.3s, color 0.3s;
+}
+::-webkit-scrollbar { width: 6px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: var(--scrollbar-thumb); border-radius: 3px; }
+
+/* ── Navbar ── */
+.navbar {
+  position: sticky; top: 0; z-index: 100;
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 0.75rem 2rem;
+  background: var(--bg-nav);
+  backdrop-filter: blur(16px);
+  border-bottom: 1px solid var(--border);
+}
+.nav-brand {
+  font-size: 1.25rem; font-weight: 700;
+  background: linear-gradient(135deg, var(--accent), var(--accent-light));
+  -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+}
+.nav-controls { display: flex; align-items: center; gap: 0.5rem; }
+.nav-btn {
+  display: inline-flex; align-items: center; gap: 0.4rem;
+  padding: 0.5rem 1rem; border-radius: 10px;
+  border: 1px solid var(--border); background: var(--bg-card);
+  color: var(--text-secondary); font-family: inherit; font-size: 0.82rem;
+  cursor: pointer; transition: all 0.2s;
+}
+.nav-btn:hover { border-color: var(--border-hover); color: var(--text-primary); background: var(--bg-card-hover); }
+.nav-btn svg { width: 16px; height: 16px; }
+
+/* ── View Mode Segmented Control ── */
+.view-toggle {
+  display: inline-flex; border-radius: 10px;
+  border: 1px solid var(--border); overflow: hidden; background: var(--bg-card);
+}
+.view-btn {
+  padding: 0.5rem 1rem; border: none; background: transparent;
+  color: var(--text-secondary); font-family: inherit; font-size: 0.82rem;
+  cursor: pointer; transition: all 0.2s; white-space: nowrap;
+}
+.view-btn:not(:last-child) { border-left: 1px solid var(--border); }
+.view-btn.active {
+  background: var(--accent); color: #fff;
+}
+.view-btn:hover:not(.active) { background: var(--accent-bg); }
+
+/* ── Main Content ── */
+.main { max-width: 1280px; margin: 0 auto; padding: 1.5rem 2rem 3rem; }
+
+/* ── Upload Section ── */
+.upload-section {
+  display: grid; grid-template-columns: 1fr 1fr; gap: 1rem;
+  margin-bottom: 1.5rem;
+}
+.upload-zone {
+  border: 2px dashed var(--drop-border); border-radius: 16px;
+  padding: 1.5rem; background: var(--drop-bg);
+  text-align: center; cursor: pointer;
+  transition: all 0.25s;
+}
+.upload-zone:hover, .upload-zone.drag-over {
+  border-color: var(--drop-hover-border);
+  background: var(--accent-bg);
+}
+.upload-zone .icon { font-size: 2rem; margin-bottom: 0.5rem; opacity: 0.5; }
+.upload-zone .upload-label {
+  font-size: 0.95rem; font-weight: 600; color: var(--text-primary);
+  margin-bottom: 0.25rem;
+}
+.upload-zone .upload-hint { font-size: 0.78rem; color: var(--text-muted); }
+.upload-zone input[type="file"] { display: none; }
+
+.file-list { margin-top: 0.75rem; text-align: right; }
+.file-item {
+  display: inline-flex; align-items: center; gap: 0.4rem;
+  background: var(--accent-bg); border-radius: 20px;
+  padding: 0.3rem 0.5rem 0.3rem 0.8rem;
+  font-size: 0.78rem; color: var(--accent-light);
+  margin: 0.2rem;
+}
+.file-item .remove-file {
+  width: 18px; height: 18px; border-radius: 50%;
+  border: none; background: rgba(248,113,113,0.15); color: var(--red);
+  cursor: pointer; font-size: 0.7rem; display: inline-flex;
+  align-items: center; justify-content: center; transition: all 0.2s;
+}
+.file-item .remove-file:hover { background: rgba(248,113,113,0.3); }
+
+/* ── Stats ── */
+.stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 1rem; margin-bottom: 1.5rem; }
+.stat-card {
+  background: var(--bg-card); border: 1px solid var(--border);
+  border-radius: 16px; padding: 1.25rem 1.5rem;
+  text-align: center; transition: all 0.25s;
+}
+.stat-card:hover { border-color: var(--border-hover); transform: translateY(-2px); box-shadow: var(--shadow); }
+.stat-card .value { font-size: 1.7rem; font-weight: 700; color: var(--accent-light); }
+.stat-card .label { font-size: 0.8rem; color: var(--text-muted); margin-top: 0.15rem; }
+
+/* ── Cards & Charts ── */
+.card {
+  background: var(--bg-card); border: 1px solid var(--border);
+  border-radius: 16px; padding: 1.5rem; transition: border-color 0.25s;
+}
+.card:hover { border-color: var(--border-hover); }
+.card h2 { font-size: 1rem; font-weight: 600; color: var(--accent-light); margin-bottom: 1rem; }
+.charts-grid { display: grid; grid-template-columns: 1.4fr 1fr; gap: 1rem; margin-bottom: 1rem; }
+.chart-container { position: relative; height: 320px; }
+
+/* ── Tables ── */
+.table-wrap { overflow-x: auto; }
+table { width: 100%; border-collapse: collapse; }
+th {
+  background: var(--table-header-bg); color: var(--accent-light);
+  font-weight: 500; padding: 0.7rem 1rem; text-align: right;
+  font-size: 0.8rem; letter-spacing: 0.3px;
+  position: sticky; top: 0;
+}
+td { padding: 0.65rem 1rem; border-bottom: 1px solid var(--border); font-size: 0.88rem; }
+tr { transition: background 0.15s; }
+tr:hover td { background: var(--table-row-hover); }
+.amount { font-weight: 700; color: var(--red); direction: ltr; text-align: right; }
+.rank { color: var(--accent); font-weight: 700; }
+.cat-badge {
+  display: inline-block; background: var(--badge-bg); color: var(--badge-text);
+  padding: 0.2rem 0.6rem; border-radius: 20px; font-size: 0.75rem;
+}
+.user-badge {
+  display: inline-block; padding: 0.15rem 0.5rem; border-radius: 20px;
+  font-size: 0.72rem; font-weight: 500;
+}
+.user-badge.me { background: rgba(99,102,241,0.15); color: #818cf8; }
+.user-badge.partner { background: rgba(236,72,153,0.15); color: #f472b6; }
+
+/* ── Transactions Section ── */
+.section-header {
+  display: flex; align-items: center; justify-content: space-between;
+  margin-bottom: 1rem; flex-wrap: wrap; gap: 0.5rem;
+}
+.search-box {
+  padding: 0.5rem 1rem; border-radius: 10px;
+  border: 1px solid var(--border); background: var(--input-bg);
+  color: var(--text-primary); font-family: inherit; font-size: 0.85rem;
+  width: 250px; transition: border-color 0.2s;
+}
+.search-box:focus { outline: none; border-color: var(--accent); }
+.search-box::placeholder { color: var(--text-muted); }
+
+.show-more-btn {
+  display: block; margin: 1rem auto 0; padding: 0.6rem 2rem;
+  border-radius: 10px; border: 1px solid var(--border);
+  background: var(--bg-card); color: var(--text-secondary);
+  font-family: inherit; font-size: 0.85rem; cursor: pointer;
+  transition: all 0.2s;
+}
+.show-more-btn:hover { border-color: var(--accent); color: var(--accent-light); }
+
+/* ── Empty State ── */
+.empty-state {
+  text-align: center; padding: 4rem 2rem; color: var(--text-muted);
+}
+.empty-state .icon { font-size: 3rem; margin-bottom: 1rem; opacity: 0.4; }
+.empty-state h3 { font-size: 1.1rem; font-weight: 500; color: var(--text-secondary); margin-bottom: 0.5rem; }
+.empty-state p { font-size: 0.85rem; }
+
+/* ── Section spacing ── */
+.section { margin-bottom: 1rem; }
+
+/* ── Filter Bar ── */
+.filter-bar {
+  display: flex; align-items: center; gap: 0.75rem;
+  margin-bottom: 1.5rem; flex-wrap: wrap;
+}
+.filter-bar label {
+  font-size: 0.8rem; color: var(--text-muted); white-space: nowrap;
+}
+.filter-select {
+  padding: 0.45rem 0.8rem; border-radius: 10px;
+  border: 1px solid var(--border); background: var(--bg-card);
+  color: var(--text-primary); font-family: inherit; font-size: 0.82rem;
+  cursor: pointer; transition: border-color 0.2s;
+  appearance: none; -webkit-appearance: none;
+  background-image: url("data:image/svg+xml,%3Csvg width='10' height='6' viewBox='0 0 10 6' fill='none' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M1 1L5 5L9 1' stroke='%238888a0' stroke-width='1.5' stroke-linecap='round'/%3E%3C/svg%3E");
+  background-repeat: no-repeat; background-position: left 0.7rem center;
+  padding-left: 2rem;
+}
+.filter-select:focus { outline: none; border-color: var(--accent); }
+.filter-reset {
+  padding: 0.4rem 0.8rem; border-radius: 10px;
+  border: 1px solid var(--border); background: transparent;
+  color: var(--text-muted); font-family: inherit; font-size: 0.78rem;
+  cursor: pointer; transition: all 0.2s;
+}
+.filter-reset:hover { border-color: var(--red); color: var(--red); }
+
+/* ── Comparison Indicator ── */
+.stat-comparison {
+  display: flex; align-items: center; justify-content: center; gap: 0.3rem;
+  margin-top: 0.3rem; font-size: 0.75rem;
+}
+.stat-comparison.up { color: var(--red); }
+.stat-comparison.down { color: var(--green); }
+.stat-comparison .arrow { font-size: 0.7rem; }
+
+/* ── Insights Row ── */
+.insights-row {
+  display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 1rem;
+  margin-bottom: 1rem;
+}
+.insight-card {
+  background: var(--bg-card); border: 1px solid var(--border);
+  border-radius: 16px; padding: 1.25rem; transition: border-color 0.25s;
+}
+.insight-card:hover { border-color: var(--border-hover); }
+.insight-card h3 {
+  font-size: 0.85rem; font-weight: 600; color: var(--accent-light);
+  margin-bottom: 0.75rem;
+}
+
+/* ── Fixed/Variable Bar ── */
+.fv-bar-wrap { margin-top: 0.5rem; }
+.fv-bar {
+  display: flex; height: 28px; border-radius: 8px; overflow: hidden;
+  background: var(--border);
+}
+.fv-bar .fv-segment { transition: width 0.4s ease; display: flex; align-items: center; justify-content: center; font-size: 0.72rem; font-weight: 600; color: #fff; min-width: 0; }
+.fv-bar .fv-fixed { background: #6366f1; }
+.fv-bar .fv-variable { background: #a78bfa; }
+.fv-legend {
+  display: flex; gap: 1rem; margin-top: 0.6rem; font-size: 0.78rem;
+  color: var(--text-secondary);
+}
+.fv-legend .dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; margin-left: 0.3rem; vertical-align: middle; }
+.fv-legend .fv-amount { font-weight: 600; color: var(--text-primary); margin-right: 0.2rem; }
+
+/* ── Top Merchants List ── */
+.merchant-list { list-style: none; }
+.merchant-item {
+  display: flex; align-items: center; gap: 0.5rem;
+  padding: 0.5rem 0; border-bottom: 1px solid var(--border);
+}
+.merchant-item:last-child { border-bottom: none; }
+.merchant-rank {
+  width: 22px; height: 22px; border-radius: 50%;
+  background: var(--accent-bg); color: var(--accent-light);
+  display: flex; align-items: center; justify-content: center;
+  font-size: 0.72rem; font-weight: 700; flex-shrink: 0;
+}
+.merchant-name { flex: 1; font-size: 0.85rem; color: var(--text-primary); }
+.merchant-amount { font-size: 0.85rem; font-weight: 700; color: var(--red); direction: ltr; }
+.merchant-bar-bg {
+  position: absolute; left: 0; top: 0; bottom: 0;
+  background: var(--accent-bg); border-radius: 4px;
+  transition: width 0.4s ease;
+}
+.merchant-item-wrap {
+  position: relative; padding: 0.5rem 0.6rem;
+  border-bottom: 1px solid var(--border);
+}
+.merchant-item-wrap:last-child { border-bottom: none; }
+.merchant-content {
+  position: relative; z-index: 1;
+  display: flex; align-items: center; gap: 0.5rem;
+}
+
+/* ── PDF Export Tweaks ── */
+.pdf-hide { }
+body.exporting .pdf-hide { display: none !important; }
+body.exporting .navbar { position: relative; backdrop-filter: none; }
+body.exporting { background: #fff !important; color: #1a1a2e !important; }
+body.exporting .card, body.exporting .stat-card { background: #fff !important; border-color: #ddd !important; }
+body.exporting .stat-card .value { color: #6d28d9 !important; }
+body.exporting .card h2 { color: #6d28d9 !important; }
+body.exporting th { background: rgba(124,58,237,0.08) !important; color: #6d28d9 !important; }
+body.exporting td { border-color: #eee !important; color: #333 !important; }
+body.exporting .amount { color: #dc2626 !important; }
+body.exporting .nav-brand { -webkit-text-fill-color: #6d28d9 !important; }
+
+/* ── Animations ── */
+@keyframes fadeUp { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: translateY(0); } }
+.animate-in { animation: fadeUp 0.4s ease-out both; }
+.animate-in:nth-child(2) { animation-delay: 0.05s; }
+.animate-in:nth-child(3) { animation-delay: 0.1s; }
+.animate-in:nth-child(4) { animation-delay: 0.15s; }
+
+/* ── Responsive ── */
+@media (max-width: 900px) {
+  .charts-grid { grid-template-columns: 1fr; }
+  .upload-section { grid-template-columns: 1fr; }
+  .stats { grid-template-columns: repeat(2, 1fr); }
+  .insights-row { grid-template-columns: 1fr; }
+}
+@media (max-width: 600px) {
+  .navbar { padding: 0.6rem 1rem; flex-wrap: wrap; gap: 0.5rem; }
+  .nav-controls { flex-wrap: wrap; justify-content: center; }
+  .main { padding: 1rem; }
+  .stats { grid-template-columns: 1fr 1fr; }
+  .stat-card { padding: 1rem; }
+  .stat-card .value { font-size: 1.3rem; }
+  .search-box { width: 100%; }
+  .filter-bar { gap: 0.4rem; }
+  .filter-select { font-size: 0.78rem; padding: 0.4rem 0.6rem; padding-left: 1.8rem; }
+  .insights-row { grid-template-columns: 1fr; }
+}
+</style>
+</head>
+<body>
+
+<!-- ── Navbar ── -->
+<nav class="navbar">
+  <div class="nav-brand">דשבורד הוצאות הבית</div>
+  <div class="nav-controls">
+    <div class="view-toggle">
+      <button class="view-btn active" data-view="combined">משולב</button>
+      <button class="view-btn" data-view="me">שלי</button>
+      <button class="view-btn" data-view="partner">שותף/ה</button>
+    </div>
+    <button class="nav-btn" id="themeToggle" title="מצב תצוגה">
+      <svg id="themeIcon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12.79A9 9 0 1111.21 3a7 7 0 009.79 9.79z"/></svg>
+      <span id="themeLabel">בהיר</span>
+    </button>
+    <button class="nav-btn pdf-hide" id="exportPdf" title="ייצוא PDF">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
+      PDF
+    </button>
+  </div>
+</nav>
+
+<!-- ── Main ── -->
+<div class="main" id="dashboardContent">
+
+  <!-- Upload Section -->
+  <div class="upload-section pdf-hide">
+    <div class="upload-zone" id="dropMe">
+      <div class="icon">📂</div>
+      <div class="upload-label">הקבצים שלי</div>
+      <div class="upload-hint">גרור קבצי Excel או לחץ לבחירה</div>
+      <input type="file" id="fileMe" accept=".xlsx,.xls" multiple>
+      <div class="file-list" id="fileListMe"></div>
+    </div>
+    <div class="upload-zone" id="dropPartner">
+      <div class="icon">📂</div>
+      <div class="upload-label">הקבצים של השותף/ה</div>
+      <div class="upload-hint">גרור קבצי Excel או לחץ לבחירה</div>
+      <input type="file" id="filePartner" accept=".xlsx,.xls" multiple>
+      <div class="file-list" id="fileListPartner"></div>
+    </div>
+  </div>
+
+  <!-- Filters -->
+  <div class="filter-bar pdf-hide" id="filterBar">
+    <label>סינון:</label>
+    <select class="filter-select" id="filterMonth">
+      <option value="all">כל החודשים</option>
+    </select>
+    <select class="filter-select" id="filterCategory">
+      <option value="all">כל הקטגוריות</option>
+    </select>
+    <button class="filter-reset" id="filterReset">איפוס</button>
+  </div>
+
+  <!-- Stats -->
+  <div class="stats" id="statsContainer">
+    <div class="stat-card animate-in">
+      <div class="value" id="statTotal">-</div>
+      <div class="label">סה״כ הוצאות</div>
+      <div class="stat-comparison" id="statComparison"></div>
+    </div>
+    <div class="stat-card animate-in"><div class="value" id="statCount">-</div><div class="label">עסקאות</div></div>
+    <div class="stat-card animate-in"><div class="value" id="statTopCat">-</div><div class="label">קטגוריה מובילה</div></div>
+    <div class="stat-card animate-in"><div class="value" id="statLargest">-</div><div class="label">הוצאה הגדולה ביותר</div></div>
+  </div>
+
+  <!-- Insights Row -->
+  <div class="insights-row section" id="insightsRow">
+    <!-- Fixed vs Variable -->
+    <div class="insight-card">
+      <h3>קבועות מול משתנות</h3>
+      <div id="fvContent"></div>
+    </div>
+    <!-- Top 5 Categories -->
+    <div class="insight-card">
+      <h3>Top 5 קטגוריות</h3>
+      <div id="topCatsContent"></div>
+    </div>
+    <!-- Top 10 Merchants -->
+    <div class="insight-card">
+      <h3>Top 10 בתי עסק</h3>
+      <div id="topMerchantsContent" style="max-height: 300px; overflow-y: auto;"></div>
+    </div>
+  </div>
+
+  <!-- Charts -->
+  <div class="charts-grid section">
+    <div class="card">
+      <h2>הוצאות לפי חודש</h2>
+      <div class="chart-container"><canvas id="barChart"></canvas></div>
+    </div>
+    <div class="card">
+      <h2>פילוח לפי קטגוריה</h2>
+      <div class="chart-container"><canvas id="pieChart"></canvas></div>
+    </div>
+  </div>
+
+  <!-- Trend Chart -->
+  <div class="card section">
+    <h2>מגמת הוצאות חודשית</h2>
+    <div class="chart-container"><canvas id="trendChart"></canvas></div>
+  </div>
+
+  <!-- Category Breakdown Table -->
+  <div class="card section">
+    <h2>פירוט לפי קטגוריות</h2>
+    <div class="table-wrap">
+      <table>
+        <thead><tr id="catTableHead"></tr></thead>
+        <tbody id="catTableBody"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- Top Expenses -->
+  <div class="card section">
+    <h2>ההוצאות הגדולות ביותר</h2>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>#</th>
+            <th>תאריך</th>
+            <th>בית עסק</th>
+            <th>קטגוריה</th>
+            <th id="thUser">משתמש</th>
+            <th>סכום</th>
+          </tr>
+        </thead>
+        <tbody id="topTable"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- All Transactions -->
+  <div class="card section">
+    <div class="section-header">
+      <h2 style="margin-bottom:0">כל העסקאות</h2>
+      <input type="text" class="search-box pdf-hide" id="txSearch" placeholder="חיפוש בית עסק...">
+    </div>
+    <div class="table-wrap" style="max-height: 500px; overflow-y: auto;">
+      <table>
+        <thead>
+          <tr>
+            <th>תאריך</th>
+            <th>בית עסק</th>
+            <th>קטגוריה</th>
+            <th id="thUser2">משתמש</th>
+            <th>סכום</th>
+          </tr>
+        </thead>
+        <tbody id="allTable"></tbody>
+      </table>
+    </div>
+    <button class="show-more-btn pdf-hide" id="showMoreBtn" style="display:none">הצג עוד</button>
+  </div>
+
+  <!-- Empty State -->
+  <div id="emptyState" class="empty-state" style="display:none">
+    <div class="icon">📊</div>
+    <h3>אין נתונים להצגה</h3>
+    <p>העלו קבצי Excel של דפי חיוב כדי להתחיל</p>
+  </div>
+</div>
+
+<script>
+// ══════════════════════════════════════════════
+// ── Constants
+// ══════════════════════════════════════════════
+const CATEGORY_RULES = {
+  'מזון וסופר': ['סופר יודה','סופר ברקת','סמי ירקות','אריה חבשוש','מולטי מרקט','קאנטרי שוק','שופרא','שוק לוינסקי','שוק על ירך','פיצוחי קליפורניה','תבלינסקי','גרגר הזהב','אחים זילברברג','טוני ואסתר','קליפורניה','סטורי שופ','בוסר','סיקסיק סנטר','מזנון אבן גבירול','שופרסל','רמי לוי','יוחננוף','ויקטורי','חצי חינם','טיב טעם','אושר עד','מגה','פרש מרקט','AM:PM','TIVTAAM'],
+  'מסעדות ואוכל': ['מנטנטן','הנסיך','JUNKY','פלאפל בן חור','שווארמה כיד המלך','שווארמה קרמני','טאקריה','LAVA-PASTA','פיצה לילה','תדר פיצה','גו נודלס','ספידוג','SHAKE SHACK','התיאלנדית','קוקו נקו','קונטואר הצרפתי','אדא לוינסקי','מנו וינו','א.א. כיף','ברוקלין מטרו','סהר אנד רוזס','OPEN  WINE','STARBUCKS','איתי ברנדס','ספייס דיזינגוף','MAGNUS','ג\'סמינו','WOLT','מסעדה','פיצה','סושי','בורגר','קפה','מאפה','בית קפה','תן ביס','japanika','JAPANIKA'],
+  'תחבורה': ['מ.התחבורה','רכבת ישראל','DOTT SCOOTER','SQ *SAN ANTONIO','סונול','דלק מנטה','דלק קמעונאות','חניון הרצליה','דלק','פז ','דור אלון','yellow','גט','מונית','אגד','דן ','חניה','חנייה','BOLT','GETT','UBER'],
+  'חיות מחמד': ['ווילד פט','מ.ז זולו פט','כלביית אפיקים','ספיר רוזן מספרת','פ.ל.ל וטרינרייה','וטרינר','חיות','PET '],
+  'מנויים ודיגיטל': ['APPLE.COM','GOOGLE ONE','NETFLIX','OPENAI','AIRALO','SPOTIFY','AMAZON','סלקום','פרטנר','הוט ','YES '],
+  'בריאות': ['שרותי בריאות','סעוד הראל','TIME OUT DRUG','סופר פארם','בית מרקחת','מכבי','כללית שמ','לאומית','מאוחדת'],
+  'בית ותחזוקה': ['טמבור','דני תיקונים','שטראוס מים','סטודיו נעים','חמדה פרחים','בראונפילד','חשמל','ארנונה','ועד בית','IKEA','איקאה','ACE','הום סנטר'],
+  'העברות ותשלומים': ['העברה ב BIT','העברה בBIT','PAYBOX','משיכת מזומנים','מסדר דורשי טוב','עיריית חולון','הסטת הדואר','MOVEOM','ביט','פייבוקס','העברה'],
+};
+
+const HEBREW_MONTHS = {
+  '01':'ינואר','02':'פברואר','03':'מרץ','04':'אפריל','05':'מאי','06':'יוני',
+  '07':'יולי','08':'אוגוסט','09':'ספטמבר','10':'אוקטובר','11':'נובמבר','12':'דצמבר'
+};
+
+const MONTH_ORDER = ['ינואר','פברואר','מרץ','אפריל','מאי','יוני','יולי','אוגוסט','ספטמבר','אוקטובר','נובמבר','דצמבר'];
+
+const CHART_COLORS = ['#7c3aed','#8b5cf6','#a78bfa','#c084fc','#e879f9','#f472b6','#fb7185','#f87171','#fbbf24','#34d399','#38bdf8','#6366f1'];
+const USER_COLORS = { me: '#818cf8', partner: '#f472b6' };
+
+// Categories considered "fixed" expenses — editable list
+const FIXED_CATEGORIES = ['מנויים ודיגיטל', 'בית ותחזוקה', 'העברות ותשלומים'];
+
+// ══════════════════════════════════════════════
+// ── App State
+// ══════════════════════════════════════════════
+const state = {
+  theme: 'dark',
+  viewMode: 'combined',
+  filterMonth: 'all',
+  filterCategory: 'all',
+  transactions: [],
+  files: { me: [], partner: [] },
+  charts: { bar: null, pie: null, trend: null },
+  txDisplayCount: 50,
+};
+
+// ══════════════════════════════════════════════
+// ── Data Functions
+// ══════════════════════════════════════════════
+function categorize(name) {
+  if (!name) return 'קניות ושונות';
+  const n = name.trim();
+  for (const [cat, keywords] of Object.entries(CATEGORY_RULES)) {
+    for (const kw of keywords) {
+      if (n.includes(kw) || n.toUpperCase().includes(kw.toUpperCase())) return cat;
+    }
+  }
+  return 'קניות ושונות';
+}
+
+function parseDate(val) {
+  if (!val) return null;
+  const s = String(val).trim();
+  const m = s.match(/^(\d{1,2})\.(\d{1,2})\.(\d{2,4})$/);
+  if (m) {
+    let y = parseInt(m[3]);
+    if (y < 100) y += 2000;
+    return { day: parseInt(m[1]), month: parseInt(m[2]), year: y, raw: s };
+  }
+  return { day: 0, month: 0, year: 0, raw: s };
+}
+
+function getBillingMonth(filename) {
+  // Try extracting from filename pattern like 2734_01_2026
+  const m = filename.match(/(\d{2})_(\d{4})/);
+  if (m) return { month: m[1], year: m[2] };
+  return null;
+}
+
+function parseExcelFile(arrayBuffer, filename, userId) {
+  const wb = XLSX.read(arrayBuffer, { type: 'array' });
+  const ws = wb.Sheets[wb.SheetNames[0]];
+  const rows = XLSX.utils.sheet_to_json(ws, { header: 1, defval: '' });
+
+  // Find the header row containing 'תאריך רכישה'
+  let headerIdx = -1;
+  for (let i = 0; i < Math.min(rows.length, 15); i++) {
+    const row = rows[i];
+    if (row && row.some(c => String(c).includes('תאריך רכישה'))) {
+      headerIdx = i;
+      break;
+    }
+  }
+  if (headerIdx === -1) return [];
+
+  // Try to extract billing month from row 2 or filename
+  let billingMonthLabel = '';
+  for (let i = 0; i < Math.min(rows.length, 5); i++) {
+    const row = rows[i];
+    if (row) {
+      for (const cell of row) {
+        const s = String(cell);
+        for (const [num, heb] of Object.entries(HEBREW_MONTHS)) {
+          if (s.includes(heb)) { billingMonthLabel = heb; break; }
+        }
+        if (billingMonthLabel) break;
+      }
+    }
+    if (billingMonthLabel) break;
+  }
+
+  const transactions = [];
+  for (let i = headerIdx + 1; i < rows.length; i++) {
+    const row = rows[i];
+    if (!row || !row[0] || !row[1]) continue;
+    const name = String(row[1]).trim();
+    // Skip summary rows
+    if (name.includes('סה"כ') || name.includes('סה״כ')) continue;
+    const charge = parseFloat(row[4]) || parseFloat(row[2]);
+    if (!charge || isNaN(charge)) continue;
+
+    const dateInfo = parseDate(row[0]);
+    const monthKey = billingMonthLabel || (dateInfo ? HEBREW_MONTHS[String(dateInfo.month).padStart(2,'0')] : 'לא ידוע');
+
+    transactions.push({
+      date: String(row[0]).trim(),
+      name: name,
+      amount: Math.round(charge * 100) / 100,
+      category: categorize(name),
+      userId: userId,
+      month: monthKey,
+      dateObj: dateInfo,
+      filename: filename,
+    });
+  }
+  return transactions;
+}
+
+function getFiltered() {
+  let txs = state.transactions;
+  if (state.viewMode !== 'combined') txs = txs.filter(t => t.userId === state.viewMode);
+  if (state.filterMonth !== 'all') txs = txs.filter(t => t.month === state.filterMonth);
+  if (state.filterCategory !== 'all') txs = txs.filter(t => t.category === state.filterCategory);
+  return txs;
+}
+
+// Get all transactions for the user/view mode (ignoring month/category filters) — used for comparison
+function getViewFiltered() {
+  if (state.viewMode === 'combined') return state.transactions;
+  return state.transactions.filter(t => t.userId === state.viewMode);
+}
+
+function getMonthlyTotals(txs) {
+  const map = {};
+  txs.forEach(t => { map[t.month] = (map[t.month] || 0) + t.amount; });
+  const months = Object.keys(map).sort((a, b) => MONTH_ORDER.indexOf(a) - MONTH_ORDER.indexOf(b));
+  return { labels: months, values: months.map(m => Math.round(map[m] * 100) / 100) };
+}
+
+function getMonthlyByUser(txs) {
+  const mapMe = {}, mapPartner = {};
+  txs.forEach(t => {
+    const target = t.userId === 'me' ? mapMe : mapPartner;
+    target[t.month] = (target[t.month] || 0) + t.amount;
+  });
+  const allMonths = [...new Set(txs.map(t => t.month))].sort((a,b) => MONTH_ORDER.indexOf(a) - MONTH_ORDER.indexOf(b));
+  return {
+    labels: allMonths,
+    me: allMonths.map(m => Math.round((mapMe[m]||0)*100)/100),
+    partner: allMonths.map(m => Math.round((mapPartner[m]||0)*100)/100),
+  };
+}
+
+function getCategoryTotals(txs) {
+  const map = {};
+  txs.forEach(t => { map[t.category] = (map[t.category] || 0) + t.amount; });
+  const sorted = Object.entries(map).sort((a,b) => b[1] - a[1]);
+  return { labels: sorted.map(e => e[0]), values: sorted.map(e => Math.round(e[1]*100)/100) };
+}
+
+// ══════════════════════════════════════════════
+// ── Persistence
+// ══════════════════════════════════════════════
+function persist() {
+  try {
+    localStorage.setItem('houseExpenses', JSON.stringify({
+      theme: state.theme,
+      transactions: state.transactions,
+      files: state.files,
+    }));
+  } catch(e) { console.warn('LocalStorage save failed', e); }
+}
+
+function restore() {
+  try {
+    const raw = localStorage.getItem('houseExpenses');
+    if (!raw) return;
+    const data = JSON.parse(raw);
+    if (data.theme) { state.theme = data.theme; applyTheme(); }
+    if (data.transactions) state.transactions = data.transactions;
+    if (data.files) state.files = data.files;
+  } catch(e) { console.warn('LocalStorage restore failed', e); }
+}
+
+// ══════════════════════════════════════════════
+// ── Rendering
+// ══════════════════════════════════════════════
+function fmt(n) { return '₪' + n.toLocaleString('he-IL', { minimumFractionDigits: 0, maximumFractionDigits: 0 }); }
+
+function renderAll() {
+  populateFilters();
+  const txs = getFiltered();
+  const hasData = txs.length > 0;
+  document.getElementById('emptyState').style.display = hasData ? 'none' : 'block';
+  document.querySelectorAll('.stats, .charts-grid, .section, .insights-row').forEach(el => {
+    el.style.display = hasData ? '' : 'none';
+  });
+  if (!hasData) return;
+
+  renderStats(txs);
+  renderComparison(txs);
+  renderFixedVariable(txs);
+  renderTopCategories(txs);
+  renderTopMerchants(txs);
+  renderBarChart(txs);
+  renderPieChart(txs);
+  renderTrendChart(txs);
+  renderCategoryTable(txs);
+  renderTopExpenses(txs);
+  renderAllTransactions(txs);
+  updateUserColumns();
+}
+
+function renderStats(txs) {
+  const total = txs.reduce((s,t) => s + t.amount, 0);
+  const cats = getCategoryTotals(txs);
+  const largest = txs.length > 0 ? Math.max(...txs.map(t => t.amount)) : 0;
+  document.getElementById('statTotal').textContent = fmt(total);
+  document.getElementById('statCount').textContent = txs.length;
+  document.getElementById('statTopCat').textContent = cats.labels[0] || '-';
+  document.getElementById('statLargest').textContent = largest > 0 ? fmt(largest) : '-';
+}
+
+function renderComparison(txs) {
+  const el = document.getElementById('statComparison');
+  // Only show comparison when a specific month is selected
+  if (state.filterMonth === 'all') { el.innerHTML = ''; return; }
+
+  const allTxs = getViewFiltered();
+  const currentIdx = MONTH_ORDER.indexOf(state.filterMonth);
+  const prevMonth = currentIdx > 0 ? MONTH_ORDER[currentIdx - 1] : null;
+  if (!prevMonth) { el.innerHTML = ''; return; }
+
+  // Check if previous month has data
+  let prevTxs = allTxs.filter(t => t.month === prevMonth);
+  if (state.filterCategory !== 'all') prevTxs = prevTxs.filter(t => t.category === state.filterCategory);
+  if (prevTxs.length === 0) { el.innerHTML = ''; return; }
+
+  const currentTotal = txs.reduce((s,t) => s + t.amount, 0);
+  const prevTotal = prevTxs.reduce((s,t) => s + t.amount, 0);
+  const diff = currentTotal - prevTotal;
+  const pct = prevTotal > 0 ? ((diff / prevTotal) * 100).toFixed(1) : 0;
+  const isUp = diff > 0;
+
+  el.className = 'stat-comparison ' + (isUp ? 'up' : 'down');
+  el.innerHTML = `<span class="arrow">${isUp ? '▲' : '▼'}</span> ${fmt(Math.abs(diff))} (${Math.abs(pct)}%) מ${prevMonth}`;
+}
+
+function getChartTextColor() {
+  return state.theme === 'dark' ? '#888' : '#666';
+}
+
+function renderBarChart(txs) {
+  if (state.charts.bar) state.charts.bar.destroy();
+  const ctx = document.getElementById('barChart').getContext('2d');
+  const textColor = getChartTextColor();
+
+  let datasets;
+  let labels;
+  if (state.viewMode === 'combined' && state.files.partner.length > 0) {
+    const data = getMonthlyByUser(txs);
+    labels = data.labels;
+    datasets = [
+      { label: 'שלי', data: data.me, backgroundColor: '#818cf8', borderRadius: 6, borderSkipped: false },
+      { label: 'שותף/ה', data: data.partner, backgroundColor: '#f472b6', borderRadius: 6, borderSkipped: false },
+    ];
+  } else {
+    const data = getMonthlyTotals(txs);
+    labels = data.labels;
+    datasets = [{
+      label: 'סה״כ (₪)', data: data.values,
+      backgroundColor: CHART_COLORS.slice(0, data.labels.length),
+      borderRadius: 8, borderSkipped: false, barPercentage: 0.5,
+    }];
+  }
+
+  state.charts.bar = new Chart(ctx, {
+    type: 'bar',
+    data: { labels, datasets },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      plugins: {
+        legend: { display: datasets.length > 1, labels: { color: textColor, font: { family: 'Heebo' } } },
+        tooltip: { callbacks: { label: c => c.dataset.label + ': ₪' + c.parsed.y.toLocaleString() } },
+      },
+      scales: {
+        y: { beginAtZero: true, stacked: datasets.length > 1, grid: { color: 'var(--chart-grid)' }, ticks: { color: textColor, callback: v => '₪'+v.toLocaleString() } },
+        x: { stacked: datasets.length > 1, grid: { display: false }, ticks: { color: textColor, font: { family: 'Heebo' } } },
+      },
+    },
+  });
+}
+
+function renderPieChart(txs) {
+  if (state.charts.pie) state.charts.pie.destroy();
+  const ctx = document.getElementById('pieChart').getContext('2d');
+  const data = getCategoryTotals(txs);
+  const textColor = getChartTextColor();
+
+  state.charts.pie = new Chart(ctx, {
+    type: 'doughnut',
+    data: {
+      labels: data.labels,
+      datasets: [{ data: data.values, backgroundColor: CHART_COLORS, borderWidth: 0, hoverOffset: 8 }],
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false, cutout: '55%',
+      plugins: {
+        legend: {
+          position: 'right', rtl: true,
+          labels: { color: textColor, padding: 10, font: { family: 'Heebo', size: 11.5 }, usePointStyle: true, pointStyleWidth: 10 },
+        },
+        tooltip: { callbacks: { label: c => c.label + ': ₪' + c.parsed.toLocaleString() } },
+      },
+    },
+  });
+}
+
+function renderTrendChart(txs) {
+  if (state.charts.trend) state.charts.trend.destroy();
+  const ctx = document.getElementById('trendChart').getContext('2d');
+  const textColor = getChartTextColor();
+
+  let datasets;
+  let labels;
+  if (state.viewMode === 'combined' && state.files.partner.length > 0) {
+    const data = getMonthlyByUser(txs);
+    labels = data.labels;
+    const totalLine = data.labels.map((_, i) => Math.round((data.me[i] + data.partner[i])*100)/100);
+    datasets = [
+      { label: 'סה״כ', data: totalLine, borderColor: '#a78bfa', backgroundColor: 'rgba(167,139,250,0.1)', fill: true, tension: 0.3, pointRadius: 5, pointHoverRadius: 7 },
+      { label: 'שלי', data: data.me, borderColor: '#818cf8', borderDash: [5,5], tension: 0.3, pointRadius: 4, fill: false },
+      { label: 'שותף/ה', data: data.partner, borderColor: '#f472b6', borderDash: [5,5], tension: 0.3, pointRadius: 4, fill: false },
+    ];
+  } else {
+    const data = getMonthlyTotals(txs);
+    labels = data.labels;
+    datasets = [{
+      label: 'הוצאות', data: data.values,
+      borderColor: '#a78bfa', backgroundColor: 'rgba(167,139,250,0.1)',
+      fill: true, tension: 0.3, pointRadius: 5, pointHoverRadius: 7,
+      pointBackgroundColor: '#a78bfa',
+    }];
+  }
+
+  state.charts.trend = new Chart(ctx, {
+    type: 'line',
+    data: { labels, datasets },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      plugins: {
+        legend: { display: datasets.length > 1, labels: { color: textColor, font: { family: 'Heebo' } } },
+        tooltip: { callbacks: { label: c => c.dataset.label + ': ₪' + c.parsed.y.toLocaleString() } },
+      },
+      scales: {
+        y: { beginAtZero: true, grid: { color: 'var(--chart-grid)' }, ticks: { color: textColor, callback: v => '₪'+v.toLocaleString() } },
+        x: { grid: { display: false }, ticks: { color: textColor, font: { family: 'Heebo' } } },
+      },
+    },
+  });
+}
+
+function renderCategoryTable(txs) {
+  const head = document.getElementById('catTableHead');
+  const body = document.getElementById('catTableBody');
+  const isCombined = state.viewMode === 'combined' && state.files.partner.length > 0;
+
+  let headHTML = '<th>קטגוריה</th>';
+  if (isCombined) headHTML += '<th>שלי</th><th>שותף/ה</th>';
+  headHTML += '<th>סה״כ</th><th>%</th>';
+  head.innerHTML = headHTML;
+
+  const total = txs.reduce((s,t) => s+t.amount, 0);
+  const catMap = {};
+  txs.forEach(t => {
+    if (!catMap[t.category]) catMap[t.category] = { me: 0, partner: 0, total: 0 };
+    catMap[t.category][t.userId] += t.amount;
+    catMap[t.category].total += t.amount;
+  });
+
+  const sorted = Object.entries(catMap).sort((a,b) => b[1].total - a[1].total);
+  body.innerHTML = sorted.map(([cat, data]) => {
+    const pct = total > 0 ? ((data.total / total) * 100).toFixed(1) : '0';
+    let row = `<td><span class="cat-badge">${cat}</span></td>`;
+    if (isCombined) row += `<td class="amount">${fmt(data.me)}</td><td class="amount">${fmt(data.partner)}</td>`;
+    row += `<td class="amount">${fmt(data.total)}</td><td>${pct}%</td>`;
+    return `<tr>${row}</tr>`;
+  }).join('');
+}
+
+function renderTopExpenses(txs) {
+  const sorted = [...txs].sort((a,b) => b.amount - a.amount).slice(0, 15);
+  const tbody = document.getElementById('topTable');
+  tbody.innerHTML = sorted.map((t, i) => `
+    <tr>
+      <td class="rank">${i+1}</td>
+      <td>${t.date}</td>
+      <td>${t.name}</td>
+      <td><span class="cat-badge">${t.category}</span></td>
+      <td><span class="user-badge ${t.userId}">${t.userId === 'me' ? 'שלי' : 'שותף/ה'}</span></td>
+      <td class="amount">${fmt(t.amount)}</td>
+    </tr>
+  `).join('');
+}
+
+function renderAllTransactions(txs, search = '') {
+  let filtered = [...txs].sort((a,b) => {
+    const da = a.dateObj, db = b.dateObj;
+    if (!da || !db) return 0;
+    return (db.year - da.year) || (db.month - da.month) || (db.day - da.day);
+  });
+
+  if (search) {
+    const s = search.toLowerCase();
+    filtered = filtered.filter(t => t.name.toLowerCase().includes(s) || t.category.toLowerCase().includes(s));
+  }
+
+  const show = filtered.slice(0, state.txDisplayCount);
+  const tbody = document.getElementById('allTable');
+  tbody.innerHTML = show.map(t => `
+    <tr>
+      <td>${t.date}</td>
+      <td>${t.name}</td>
+      <td><span class="cat-badge">${t.category}</span></td>
+      <td><span class="user-badge ${t.userId}">${t.userId === 'me' ? 'שלי' : 'שותף/ה'}</span></td>
+      <td class="amount">${fmt(t.amount)}</td>
+    </tr>
+  `).join('');
+
+  const btn = document.getElementById('showMoreBtn');
+  btn.style.display = filtered.length > state.txDisplayCount ? 'block' : 'none';
+}
+
+// ══════════════════════════════════════════════
+// ── Filter Population
+// ══════════════════════════════════════════════
+function populateFilters() {
+  const monthSelect = document.getElementById('filterMonth');
+  const catSelect = document.getElementById('filterCategory');
+  const allTxs = getViewFiltered();
+
+  // Collect unique months & categories from all data (not filtered)
+  const months = [...new Set(allTxs.map(t => t.month))].sort((a,b) => MONTH_ORDER.indexOf(a) - MONTH_ORDER.indexOf(b));
+  const categories = [...new Set(allTxs.map(t => t.category))].sort();
+
+  // Preserve selection, rebuild options
+  const prevMonth = monthSelect.value;
+  const prevCat = catSelect.value;
+
+  monthSelect.innerHTML = '<option value="all">כל החודשים</option>' +
+    months.map(m => `<option value="${m}"${m === prevMonth ? ' selected' : ''}>${m}</option>`).join('');
+  catSelect.innerHTML = '<option value="all">כל הקטגוריות</option>' +
+    categories.map(c => `<option value="${c}"${c === prevCat ? ' selected' : ''}>${c}</option>`).join('');
+}
+
+// ══════════════════════════════════════════════
+// ── Insight Panels
+// ══════════════════════════════════════════════
+function renderFixedVariable(txs) {
+  const fixed = txs.filter(t => FIXED_CATEGORIES.includes(t.category));
+  const variable = txs.filter(t => !FIXED_CATEGORIES.includes(t.category));
+  const fixedTotal = fixed.reduce((s,t) => s + t.amount, 0);
+  const variableTotal = variable.reduce((s,t) => s + t.amount, 0);
+  const total = fixedTotal + variableTotal;
+  const fixedPct = total > 0 ? ((fixedTotal / total) * 100).toFixed(0) : 0;
+  const variablePct = total > 0 ? ((variableTotal / total) * 100).toFixed(0) : 0;
+
+  document.getElementById('fvContent').innerHTML = `
+    <div class="fv-bar-wrap">
+      <div class="fv-bar">
+        <div class="fv-segment fv-fixed" style="width:${fixedPct}%">${fixedPct > 8 ? fixedPct + '%' : ''}</div>
+        <div class="fv-segment fv-variable" style="width:${variablePct}%">${variablePct > 8 ? variablePct + '%' : ''}</div>
+      </div>
+      <div class="fv-legend">
+        <span><span class="dot" style="background:#6366f1"></span> קבועות <span class="fv-amount">${fmt(fixedTotal)}</span></span>
+        <span><span class="dot" style="background:#a78bfa"></span> משתנות <span class="fv-amount">${fmt(variableTotal)}</span></span>
+      </div>
+    </div>
+  `;
+}
+
+function renderTopCategories(txs) {
+  const cats = getCategoryTotals(txs);
+  const total = cats.values.reduce((s,v) => s + v, 0);
+  const top5 = cats.labels.slice(0, 5).map((label, i) => ({
+    label, value: cats.values[i], pct: total > 0 ? ((cats.values[i] / total) * 100).toFixed(1) : 0,
+  }));
+  const maxVal = top5.length > 0 ? top5[0].value : 1;
+
+  document.getElementById('topCatsContent').innerHTML = top5.map((c, i) => `
+    <div class="merchant-item-wrap">
+      <div class="merchant-bar-bg" style="width:${(c.value / maxVal * 100).toFixed(0)}%"></div>
+      <div class="merchant-content">
+        <div class="merchant-rank">${i + 1}</div>
+        <div class="merchant-name">${c.label}</div>
+        <div class="merchant-amount">${fmt(c.value)} <span style="font-weight:400;color:var(--text-muted);font-size:0.75rem">(${c.pct}%)</span></div>
+      </div>
+    </div>
+  `).join('');
+}
+
+function renderTopMerchants(txs) {
+  const map = {};
+  txs.forEach(t => { map[t.name] = (map[t.name] || 0) + t.amount; });
+  const sorted = Object.entries(map).sort((a,b) => b[1] - a[1]).slice(0, 10);
+  const maxVal = sorted.length > 0 ? sorted[0][1] : 1;
+
+  document.getElementById('topMerchantsContent').innerHTML = sorted.map(([name, amount], i) => `
+    <div class="merchant-item-wrap">
+      <div class="merchant-bar-bg" style="width:${(amount / maxVal * 100).toFixed(0)}%"></div>
+      <div class="merchant-content">
+        <div class="merchant-rank">${i + 1}</div>
+        <div class="merchant-name">${name}</div>
+        <div class="merchant-amount">${fmt(amount)}</div>
+      </div>
+    </div>
+  `).join('');
+}
+
+function updateUserColumns() {
+  const showUser = state.viewMode === 'combined';
+  document.querySelectorAll('#thUser, #thUser2').forEach(el => el.style.display = showUser ? '' : 'none');
+  document.querySelectorAll('.user-badge').forEach(el => {
+    el.closest('td').style.display = showUser ? '' : 'none';
+  });
+}
+
+function renderFileLists() {
+  ['me', 'partner'].forEach(userId => {
+    const el = document.getElementById(userId === 'me' ? 'fileListMe' : 'fileListPartner');
+    el.innerHTML = state.files[userId].map((f, i) =>
+      `<span class="file-item">${f} <button class="remove-file" data-user="${userId}" data-index="${i}">&times;</button></span>`
+    ).join('');
+  });
+}
+
+// ══════════════════════════════════════════════
+// ── Theme
+// ══════════════════════════════════════════════
+function applyTheme() {
+  document.documentElement.dataset.theme = state.theme;
+  const icon = document.getElementById('themeIcon');
+  const label = document.getElementById('themeLabel');
+  if (state.theme === 'dark') {
+    icon.innerHTML = '<path d="M21 12.79A9 9 0 1111.21 3a7 7 0 009.79 9.79z"/>';
+    label.textContent = 'בהיר';
+  } else {
+    icon.innerHTML = '<circle cx="12" cy="12" r="5"/><path d="M12 1v2M12 21v2M4.22 4.22l1.42 1.42M18.36 18.36l1.42 1.42M1 12h2M21 12h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42"/>';
+    label.textContent = 'כהה';
+  }
+}
+
+// ══════════════════════════════════════════════
+// ── File Upload
+// ══════════════════════════════════════════════
+function handleFiles(files, userId) {
+  const promises = Array.from(files).map(file => {
+    return new Promise((resolve) => {
+      if (state.files[userId].includes(file.name)) { resolve(); return; }
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        try {
+          const txs = parseExcelFile(e.target.result, file.name, userId);
+          state.transactions.push(...txs);
+          state.files[userId].push(file.name);
+        } catch(err) {
+          console.error('Parse error:', err);
+          alert('שגיאה בקריאת הקובץ: ' + file.name);
+        }
+        resolve();
+      };
+      reader.readAsArrayBuffer(file);
+    });
+  });
+  Promise.all(promises).then(() => {
+    renderFileLists();
+    renderAll();
+    persist();
+  });
+}
+
+function removeFile(userId, index) {
+  const filename = state.files[userId][index];
+  state.transactions = state.transactions.filter(t => !(t.filename === filename && t.userId === userId));
+  state.files[userId].splice(index, 1);
+  renderFileLists();
+  renderAll();
+  persist();
+}
+
+function setupUploadZone(zoneId, inputId, userId) {
+  const zone = document.getElementById(zoneId);
+  const input = document.getElementById(inputId);
+
+  zone.addEventListener('click', (e) => {
+    if (e.target.closest('.remove-file')) return;
+    input.click();
+  });
+  input.addEventListener('change', () => { handleFiles(input.files, userId); input.value = ''; });
+
+  zone.addEventListener('dragover', (e) => { e.preventDefault(); zone.classList.add('drag-over'); });
+  zone.addEventListener('dragleave', () => zone.classList.remove('drag-over'));
+  zone.addEventListener('drop', (e) => {
+    e.preventDefault(); zone.classList.remove('drag-over');
+    const files = Array.from(e.dataTransfer.files).filter(f => /\.xlsx?$/i.test(f.name));
+    if (files.length) handleFiles(files, userId);
+  });
+}
+
+// ══════════════════════════════════════════════
+// ── PDF Export
+// ══════════════════════════════════════════════
+function exportPDF() {
+  const el = document.getElementById('dashboardContent');
+  document.body.classList.add('exporting');
+
+  // Temporarily expand all transactions for PDF
+  const prevCount = state.txDisplayCount;
+  state.txDisplayCount = 9999;
+  const txs = getFiltered();
+  if (txs.length) renderAllTransactions(txs, document.getElementById('txSearch').value);
+
+  const opt = {
+    margin: [8, 8, 8, 8],
+    filename: 'הוצאות-הבית.pdf',
+    image: { type: 'jpeg', quality: 0.95 },
+    html2canvas: { scale: 2, useCORS: true, backgroundColor: '#ffffff' },
+    jsPDF: { unit: 'mm', format: 'a4', orientation: 'landscape' },
+    pagebreak: { mode: ['avoid-all', 'css', 'legacy'] },
+  };
+
+  html2pdf().set(opt).from(el).save().then(() => {
+    document.body.classList.remove('exporting');
+    state.txDisplayCount = prevCount;
+    if (txs.length) renderAllTransactions(txs, document.getElementById('txSearch').value);
+  });
+}
+
+// ══════════════════════════════════════════════
+// ── Event Listeners
+// ══════════════════════════════════════════════
+document.getElementById('themeToggle').addEventListener('click', () => {
+  state.theme = state.theme === 'dark' ? 'light' : 'dark';
+  applyTheme();
+  persist();
+  if (state.transactions.length) renderAll();
+});
+
+document.querySelectorAll('.view-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('.view-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    state.viewMode = btn.dataset.view;
+    state.txDisplayCount = 50;
+    renderAll();
+  });
+});
+
+document.getElementById('exportPdf').addEventListener('click', exportPDF);
+
+// Filter listeners
+document.getElementById('filterMonth').addEventListener('change', (e) => {
+  state.filterMonth = e.target.value;
+  state.txDisplayCount = 50;
+  renderAll();
+});
+document.getElementById('filterCategory').addEventListener('change', (e) => {
+  state.filterCategory = e.target.value;
+  state.txDisplayCount = 50;
+  renderAll();
+});
+document.getElementById('filterReset').addEventListener('click', () => {
+  state.filterMonth = 'all';
+  state.filterCategory = 'all';
+  document.getElementById('filterMonth').value = 'all';
+  document.getElementById('filterCategory').value = 'all';
+  state.txDisplayCount = 50;
+  renderAll();
+});
+
+document.getElementById('txSearch').addEventListener('input', (e) => {
+  const txs = getFiltered();
+  if (txs.length) renderAllTransactions(txs, e.target.value);
+});
+
+document.getElementById('showMoreBtn').addEventListener('click', () => {
+  state.txDisplayCount += 50;
+  const txs = getFiltered();
+  if (txs.length) renderAllTransactions(txs, document.getElementById('txSearch').value);
+});
+
+// File remove delegation
+document.addEventListener('click', (e) => {
+  const btn = e.target.closest('.remove-file');
+  if (btn) {
+    e.stopPropagation();
+    removeFile(btn.dataset.user, parseInt(btn.dataset.index));
+  }
+});
+
+// ══════════════════════════════════════════════
+// ── Init
+// ══════════════════════════════════════════════
+(function init() {
+  applyTheme();
+  setupUploadZone('dropMe', 'fileMe', 'me');
+  setupUploadZone('dropPartner', 'filePartner', 'partner');
+  restore();
+  renderFileLists();
+  renderAll();
+})();
+</script>
+</body>
+</html>
